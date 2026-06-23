@@ -63,7 +63,7 @@ const ItemType = Union{BigInt,Vector{BigInt}}
 mind = Dict{ItemType,ItemType}()
 stack = Vector{ItemType}()
 insstack = Stack{UInt8}()
-stringtovector(src::String) = map(j->get(codepoints,j,0x3F),String.(split(src)))
+stringtovector(src::String) = map(j->get(codepoints,j,0x3F),String.(split(src; keepempty = false)))
 function runesolang(src::Vector{UInt8})
     for x in reverse(src)
         push!(insstack,x)
@@ -110,7 +110,7 @@ function runesolang(src::Vector{UInt8})
             push!(stack,a)
             push!(stack,b)
         elseif ins == 0x03 # bring
-            depth::BigInt = pop!(stack)
+            depth::BigInt = length(stack)-pop!(stack)
             result = popat!(stack,depth)
             push!(stack,result)
         elseif ins == 0x04 # if
@@ -135,7 +135,7 @@ function runesolang(src::Vector{UInt8})
         elseif ins == 0x09 # output
             a = pop!(stack)
             if a isa BigInt
-                print(Char(a))
+                println(a)
             else
                 print(String(Vector{UInt8}(a)))
             end
@@ -159,13 +159,13 @@ function runesolang(src::Vector{UInt8})
             elseif ins == 0x23
                 push!(stack,div(b,a,RoundDown))
             elseif ins == 0x24
-                push!(stack,mod(b,a,RoundDown))
+                push!(stack,rem(b,a,RoundDown))
             end
         elseif ins == 0x26
             a = pop!(stack)
             b = pop!(stack)
             push!(div(b,a,RoundDown))
-            push!(mod(b,a,RoundDown))
+            push!(rem(b,a,RoundDown))
         elseif 0x27 <= ins <= 0x2B # gt lt eq ge le ne
             a = pop!(stack)
             b = pop!(stack)
@@ -222,6 +222,6 @@ function runesolang(src::Vector{UInt8})
     end
     return stack
 end
-#print(runesolang(stringtovector("[ # 4 1 output dup exec ] dup exec")))
+println(runesolang(stringtovector(String(read(ARGS[1])))))
 #runesolang([0x2C,0x0E,0x14,0x11,0x09,0x01,0x2E,0x2D,0x01,0x2E])
 # SCREAM! AAAAAAAAAAAAAAA
